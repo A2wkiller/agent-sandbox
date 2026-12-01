@@ -10,7 +10,7 @@ from .scenarios import SCENARIOS
 
 
 def run_scenario(scenario: str, agent: str, seed: int = 7,
-                 journal_path: str | None = None) -> dict:
+                 journal_path: str | None = None, agent_config: dict | None = None) -> dict:
     if scenario not in SCENARIOS:
         raise ValueError(f"unknown scenario {scenario!r}; choices: {sorted(SCENARIOS)}")
     if agent not in REGISTRY:
@@ -20,7 +20,8 @@ def run_scenario(scenario: str, agent: str, seed: int = 7,
     world = module.generate(seed=seed)
     sandbox = module.build_sandbox(world)
 
-    agent_impl: Agent = REGISTRY[agent]()
+    agent_impl: Agent = (REGISTRY[agent](**(agent_config or {})) if agent == "llm"
+                         else REGISTRY[agent]())
     agent_impl.run(sandbox, module.agent_instructions(world))
 
     rows = module.evaluate(world, sandbox.journal)

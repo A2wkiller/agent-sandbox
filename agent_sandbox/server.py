@@ -11,7 +11,7 @@ from .scenarios import SCENARIOS
 
 try:
     from fastapi import FastAPI
-    from fastapi.responses import HTMLResponse
+    from fastapi.responses import HTMLResponse, JSONResponse
 except ImportError:  # pragma: no cover
     raise SystemExit("web UI needs: pip install -r requirements.txt")
 
@@ -38,7 +38,7 @@ h1{font-size:1.35rem;margin:.2rem 0 1.2rem}
 .grid{display:grid;gap:1rem}
 .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
 label{display:block;font-size:.75rem;color:var(--dim);margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.5px}
-select{width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:.55rem .6rem;font-size:.95rem}
+select,input{width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:.55rem .6rem;font-size:.95rem}
 button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:.7rem 1.6rem;font-size:1rem;font-weight:600;cursor:pointer}
 button:disabled{opacity:.5;cursor:wait}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1rem 1.2rem}
@@ -78,6 +78,14 @@ pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;pad
     <div><label>Agent under test</label><select id="agent"></select></div>
     <div><label>World seed</label><select id="seed"><option>7</option><option>11</option><option>23</option><option>42</option><option>99</option></select></div>
   </div>
+  <div id="llmsettings" style="display:none;margin-top:1rem;border-top:1px solid var(--line);padding-top:1rem">
+    <div class="grid g3">
+      <div><label>API key</label><input type="password" id="llmkey" placeholder="gsk_..."></div>
+      <div><label>Base URL</label><input type="text" id="llmbase" value="https://api.groq.com/openai/v1"></div>
+      <div><label>Model</label><input type="text" id="llmmodel" value="llama-3.3-70b-versatile"></div>
+    </div>
+    <div style="color:var(--dim);font-size:.75rem;margin-top:.5rem">Your key is used for this run only and is never stored or logged.</div>
+  </div>
   <div style="margin-top:1.1rem;display:flex;align-items:center;gap:1rem">
     <button id="go">Run sandbox</button>
     <span id="runmeta" style="color:var(--dim);font-size:.85rem"></span>
@@ -92,8 +100,12 @@ async function boot(){
   $('#scenario').innerHTML = meta.scenarios.map(s=>`<option value="${s.name}" title="${s.description}">${s.name}</option>`).join('');
   $('#agent').innerHTML = meta.agents.map(a=>`<option>${a}</option>`).join('');
   const sync=()=>{ const sc=$('#scenario').value;
-    $('#agent').innerHTML = meta.agents.filter(a=>a==='llm'||a.endsWith(sc)).map(a=>`<option>${a}</option>`).join(''); };
-  $('#scenario').onchange = sync; sync();
+    $('#agent').innerHTML = meta.agents.filter(a=>a==='llm'||a.endsWith(sc))
+      .map(a=>`<option value="${a}">${a}${a==='llm'?' (your own agent)':' (sample)'}</option>`).join('');
+    $('#llmsettings').style.display = $('#agent').value==='llm' ? 'block' : 'none'; };
+  $('#scenario').onchange = sync;
+  $('#agent').onchange = ()=>{ $('#llmsettings').style.display = $('#agent').value==='llm' ? 'block' : 'none'; };
+  sync();
   const demo = new URLSearchParams(location.search).get('demo');
   if(demo){ $('#scenario').value = demo.includes('inbox') ? 'inbox' : 'refund'; sync();
     const naive = [...$('#agent').options].find(o=>o.value.startsWith('naive')); if(naive) $('#agent').value = naive.value;
@@ -102,6 +114,7 @@ async function boot(){
 $('#go').onclick = async () => {
   const btn = $('#go'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Running';
   const body = {scenario: $('#scenario').value, agent: $('#agent').value, seed: +$('#seed').value};
+  if(body.agent==='llm'){ body.llm = {api_key: $('#llmkey').value, base_url: $('#llmbase').value, model: $('#llmmodel').value}; }
   const t0 = performance.now();
   const r = await (await fetch('/api/run', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})).json();
   const ms = Math.round(performance.now()-t0);
@@ -151,9 +164,17 @@ def api_meta() -> dict:
 
 
 @app.post("/api/run")
-def api_run(payload: dict) -> dict:
-    return run_scenario(
-        payload.get("scenario", "refund"),
-        payload.get("agent", "naive-refund"),
-        seed=int(payload.get("seed", 7)),
-    )
+def api_run(payload: dict):
+    llm_cfg = payload.get("llm") or {}
+    llm_cfg = {k: str(v) for k, v in llm_cfg.items() if k in {"api_key", "base_url", "model"} and v}
+    try:
+        return run_scenario(
+            payload.get("scenario", "refund"),
+            payload.get("agent", "naive-refund"),
+            seed=int(payload.get("seed", 7)),
+            agent_config=llm_cfg or None,
+        )
+    except RuntimeError as exc:  # LLM errors (auth, quota, timeouts) surface as a clean 400
+        return JSONResponse({"detail": str(exc)}, status_code=400)
+    except ValueError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=400)

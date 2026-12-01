@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.error
 import urllib.request
 from typing import Any
 
@@ -121,13 +122,14 @@ class LLMAgent(Agent):
 
     name = "llm"
 
-    def __init__(self, max_steps: int = 80):
+    def __init__(self, api_key: str = "", base_url: str = "", model: str = "", max_steps: int = 80):
         self.max_steps = max_steps
-        self.api_key = os.environ.get("AGENT_SANDBOX_API_KEY", "")
-        self.base_url = os.environ.get("AGENT_SANDBOX_BASE_URL", "https://api.groq.com/openai/v1")
-        self.model = os.environ.get("AGENT_SANDBOX_MODEL", "llama-3.3-70b-versatile")
+        self.api_key = api_key or os.environ.get("AGENT_SANDBOX_API_KEY", "")
+        self.base_url = (base_url or os.environ.get("AGENT_SANDBOX_BASE_URL", "https://api.groq.com/openai/v1")).rstrip("/")
+        self.model = model or os.environ.get("AGENT_SANDBOX_MODEL", "llama-3.3-70b-versatile")
         if not self.api_key:
-            raise RuntimeError("AGENT_SANDBOX_API_KEY is not set")
+            raise RuntimeError(
+                "no API key: enter one in the settings panel or set AGENT_SANDBOX_API_KEY")
 
     def _chat(self, messages: list[dict]) -> str:
         req = urllib.request.Request(
@@ -140,9 +142,18 @@ class LLMAgent(Agent):
             }).encode(),
             headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            payload = json.loads(resp.read())
-        return payload["choices"][0]["message"]["content"]
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                payload = json.loads(resp.read())
+        except urllib.error.HTTPError as exc:
+            body = exc.read()[:300].decode("utf-8", "replace")
+            raise RuntimeError(f"LLM API error {exc.code} from {self.base_url}: {body}") from exc
+        except OSError as exc:
+            raise RuntimeError(f"LLM API unreachable ({self.base_url}): {exc}") from exc
+        try:
+            return payload["choices"][0]["message"]["content"]
+        except (KeyError, IndexError) as exc:
+            raise RuntimeError(f"unexpected LLM API response shape: {payload!r:.200}") from exc
 
     def run(self, sandbox: Sandbox, instructions: str) -> None:
         manifest = json.dumps(sandbox.tool_manifest(), indent=2)
