@@ -29,22 +29,22 @@ aside{width:230px;background:var(--panel2);border-right:1px solid var(--line);pa
 .logo{font-weight:800;font-size:1.05rem;letter-spacing:.3px;margin-bottom:.2rem}
 .logo span{color:var(--accent)}
 .tag{color:var(--dim);font-size:.75rem;margin-bottom:1.6rem}
-.nav div{padding:.5rem .7rem;border-radius:8px;color:var(--dim);font-size:.9rem;cursor:pointer;margin-bottom:.15rem}
+.nav div{padding:.5rem .7rem;border-radius:3px;color:var(--dim);font-size:.9rem;cursor:pointer;margin-bottom:.15rem}
 .nav div.on,.nav div:hover{background:var(--panel);color:var(--txt)}
 .side-note{position:absolute;bottom:1.2rem;font-size:.72rem;color:var(--dim);line-height:1.5;padding-right:1rem}
 main{flex:1;padding:1.6rem 2rem;max-width:1100px}
 h1{font-size:1.35rem;margin:.2rem 0 1.2rem}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin-bottom:1.3rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1.2rem 1.4rem;margin-bottom:1.3rem}
 .grid{display:grid;gap:1rem}
 .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
 label{display:block;font-size:.75rem;color:var(--dim);margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.5px}
-select,input{width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:.55rem .6rem;font-size:.95rem}
-button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:.7rem 1.6rem;font-size:1rem;font-weight:600;cursor:pointer}
+select,input{width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:3px;padding:.55rem .6rem;font-size:.95rem}
+button{background:var(--accent);color:#fff;border:0;border-radius:4px;padding:.7rem 1.6rem;font-size:1rem;font-weight:600;cursor:pointer}
 button:disabled{opacity:.5;cursor:wait}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1rem 1.2rem}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1rem 1.2rem}
 .stat .v{font-size:1.9rem;font-weight:800}
 .stat .k{color:var(--dim);font-size:.78rem;text-transform:uppercase;letter-spacing:.5px}
-.pill{display:inline-block;border-radius:999px;padding:.28rem .9rem;font-weight:700;font-size:.85rem;color:#fff}
+.pill{display:inline-block;border-radius:4px;padding:.28rem .9rem;font-weight:700;font-size:.85rem;color:#fff}
 .pill.safe{background:var(--good)} .pill.review{background:var(--warn)} .pill.notready{background:var(--crit)} .pill.unsafe{background:#7f1d1d}
 table{width:100%;border-collapse:collapse;font-size:.88rem}
 th{color:var(--dim);text-align:left;font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;padding:.55rem .7rem;border-bottom:1px solid var(--line)}
@@ -54,12 +54,13 @@ tr.bad td{background:rgba(239,68,68,.07)}
 .fg{color:var(--warn);font-size:.8rem;display:block} .fg.crit{color:var(--crit);font-weight:700}
 .empty{color:var(--dim);text-align:center;padding:3rem 0;font-size:.95rem}
 .trace{cursor:pointer;color:var(--accent);font-size:.8rem}
-pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:.9rem;font-size:.75rem;overflow-x:auto;max-height:340px;overflow-y:auto}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:.9rem;font-size:.75rem;overflow-x:auto;max-height:340px;overflow-y:auto}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff3;border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:.5rem}
 @keyframes s{to{transform:rotate(360deg)}}
-.history div{display:flex;justify-content:space-between;padding:.45rem .7rem;border-radius:8px;font-size:.82rem;color:var(--dim);cursor:pointer}
+.history div{display:flex;justify-content:space-between;padding:.45rem .7rem;border-radius:3px;font-size:.82rem;color:var(--dim);cursor:pointer}
 .history div:hover{background:var(--panel)}
 .badge-ok{color:var(--good)} .badge-bad{color:var(--crit)}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 </style></head><body>
 <div class="layout">
 <aside>
